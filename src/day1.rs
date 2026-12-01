@@ -18,7 +18,20 @@ pub fn process<I: Iterator<Item = String>>(lines: I) {
     println!("{}", result);
 }
 
-pub fn process2<I: Iterator<Item = String>>(lines: I) {}
+pub fn process2<I: Iterator<Item = String>>(lines: I) {
+    let counts = to_counts(lines.map(|l| u64::from_str(&l)).map_while(Result::ok));
+
+    let mut sorted_counts = collections::BinaryHeap::new();
+    for (elem, count) in counts {
+        sorted_counts.push(Reverse((count, elem)));
+    }
+
+    let result = sorted_counts.pop().unwrap().0.1
+        * sorted_counts.pop().unwrap().0.1
+        * sorted_counts.pop().unwrap().0.1;
+
+    println!("{}", result);
+}
 
 pub fn to_counts<E, I>(elements: I) -> collections::HashMap<E, u128>
 where
