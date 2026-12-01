@@ -1,0 +1,36 @@
+use std::cmp::Reverse;
+use std::collections;
+use std::hash::Hash;
+use std::str::FromStr;
+
+pub fn process<I: Iterator<Item = String>>(lines: I) {
+    let counts = to_counts(lines.map(|l| u64::from_str(&l)).map_while(Result::ok));
+
+    let mut sorted_counts = collections::BinaryHeap::new();
+    for (elem, count) in counts {
+        sorted_counts.push((count, elem));
+    }
+
+    let result = sorted_counts.pop().unwrap().1
+        * sorted_counts.pop().unwrap().1
+        * sorted_counts.pop().unwrap().1;
+
+    println!("{}", result);
+}
+
+pub fn process2<I: Iterator<Item = String>>(lines: I) {}
+
+pub fn to_counts<E, I>(elements: I) -> collections::HashMap<E, u128>
+where
+    E: Eq + Hash + std::fmt::Debug,
+    I: Iterator<Item = E>,
+{
+    let mut counts = collections::HashMap::new();
+    for elem in elements {
+        counts
+            .entry(elem)
+            .and_modify(|count| *count += 1)
+            .or_insert(1);
+    }
+    return counts;
+}
