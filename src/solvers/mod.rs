@@ -1,1 +1,28 @@
+use std::collections::HashMap;
+
 pub mod day1;
+
+pub trait PuzzleProcessor {
+    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>);
+    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>);
+}
+
+pub struct SolverRepo {
+    registry: HashMap<u8, Box<dyn PuzzleProcessor>>,
+}
+
+impl SolverRepo {
+    pub fn new() -> Self {
+        let mut repo = SolverRepo {
+            registry: HashMap::new(),
+        };
+
+        repo.registry.insert(1, Box::new(day1::Solver {}));
+
+        return repo;
+    }
+
+    pub fn solver_for(&self, day: &u8) -> &dyn PuzzleProcessor {
+        return self.registry.get(day).unwrap().as_ref();
+    }
+}

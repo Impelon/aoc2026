@@ -2,6 +2,10 @@ mod solvers;
 mod utils;
 
 fn main() {
-    solvers::day1::process(utils::get_input(1).unwrap());
-    solvers::day1::process2(utils::get_input(1).unwrap());
+    let repo = solvers::SolverRepo::new();
+    let day = 1;
+
+    let solver = repo.solver_for(&day);
+    solver.process_part1(Box::new(utils::get_input(day).unwrap()));
+    solver.process_part2(Box::new(utils::get_input(day).unwrap()));
 }
