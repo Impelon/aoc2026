@@ -1,9 +1,9 @@
-use crate::solvers::PuzzleProcessor;
+use crate::solvers::{PuzzleProcessor, day1};
 
 pub struct Solver {}
 
 #[repr(i8)]
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq, Hash)]
 pub enum Waypoint {
     Red,
     Orange,
@@ -20,6 +20,17 @@ impl Waypoint {
             delta += 6;
         }
         return delta;
+    }
+
+    pub fn furthest(&self) -> &Waypoint {
+        return match &self {
+            Self::Red => &Self::Violet,
+            Self::Orange => &Self::Red,
+            Self::Yellow => &Self::Orange,
+            Self::Green => &Self::Yellow,
+            Self::Blue => &Self::Green,
+            Self::Violet => &Self::Blue,
+        };
     }
 }
 
@@ -53,6 +64,23 @@ impl Solver {
 
         return distance;
     }
+
+    pub fn calculate_max_distance(&self, position: &Waypoint, program: &[Waypoint]) -> u128 {
+        let mut distance: u128 = 1;
+        let mut pos = position;
+        let mut counts = day1::to_counts(program.into_iter());
+
+        while counts.len() > 0 {
+            match counts.remove(pos) {
+                Some(value) => distance += (pos.distance_to(pos) as u128) * value,
+                None => {}
+            }
+            distance -= 1;
+            pos = &pos.furthest();
+        }
+
+        return distance;
+    }
 }
 
 impl PuzzleProcessor for Solver {
@@ -64,5 +92,11 @@ impl PuzzleProcessor for Solver {
         println!("{}", result);
     }
 
-    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) {}
+    fn process_part2(&self, mut lines: Box<dyn Iterator<Item = String>>) {
+        let program = self.parse_program(lines.next().unwrap());
+
+        let result = self.calculate_max_distance(&Waypoint::Red, &program);
+
+        println!("{}", result);
+    }
 }
