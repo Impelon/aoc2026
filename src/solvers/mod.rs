@@ -3,6 +3,7 @@ use std::collections::HashMap;
 pub mod day1;
 pub mod day2;
 pub mod day3;
+pub mod day4;
 
 pub trait PuzzleProcessor {
     fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128;
@@ -22,6 +23,7 @@ impl SolverRepo {
         repo.registry.insert(1, Box::new(day1::Solver {}));
         repo.registry.insert(2, Box::new(day2::Solver {}));
         repo.registry.insert(3, Box::new(day3::Solver {}));
+        repo.registry.insert(4, Box::new(day4::Solver {}));
 
         return repo;
     }
