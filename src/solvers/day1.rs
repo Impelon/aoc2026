@@ -8,7 +8,7 @@ use crate::solvers::PuzzleProcessor;
 pub struct Solver {}
 
 impl PuzzleProcessor for Solver {
-    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) {
+    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
         let counts = to_counts(lines.map(|l| u64::from_str(&l)).map_while(Result::ok));
 
         let mut sorted_counts = collections::BinaryHeap::new();
@@ -16,14 +16,12 @@ impl PuzzleProcessor for Solver {
             sorted_counts.push((count, elem));
         }
 
-        let result = sorted_counts.pop().unwrap().1
+        return (sorted_counts.pop().unwrap().1
             * sorted_counts.pop().unwrap().1
-            * sorted_counts.pop().unwrap().1;
-
-        println!("{}", result);
+            * sorted_counts.pop().unwrap().1) as u128;
     }
 
-    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) {
+    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
         let counts = to_counts(lines.map(|l| u64::from_str(&l)).map_while(Result::ok));
 
         let mut sorted_counts = collections::BinaryHeap::new();
@@ -31,11 +29,9 @@ impl PuzzleProcessor for Solver {
             sorted_counts.push(Reverse((count, elem)));
         }
 
-        let result = sorted_counts.pop().unwrap().0.1
+        return (sorted_counts.pop().unwrap().0.1
             * sorted_counts.pop().unwrap().0.1
-            * sorted_counts.pop().unwrap().0.1;
-
-        println!("{}", result);
+            * sorted_counts.pop().unwrap().0.1) as u128;
     }
 }
 

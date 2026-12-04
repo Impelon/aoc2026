@@ -84,19 +84,15 @@ impl Solver {
 }
 
 impl PuzzleProcessor for Solver {
-    fn process_part1(&self, mut lines: Box<dyn Iterator<Item = String>>) {
+    fn process_part1(&self, mut lines: Box<dyn Iterator<Item = String>>) -> u128 {
         let program = self.parse_program(lines.next().unwrap());
 
-        let result = self.calculate_distance(&Waypoint::Red, &program);
-
-        println!("{}", result);
+        return self.calculate_distance(&Waypoint::Red, &program);
     }
 
-    fn process_part2(&self, mut lines: Box<dyn Iterator<Item = String>>) {
+    fn process_part2(&self, mut lines: Box<dyn Iterator<Item = String>>) -> u128 {
         let program = self.parse_program(lines.next().unwrap());
 
-        let result = self.calculate_max_distance(&Waypoint::Red, &program);
-
-        println!("{}", result);
+        return self.calculate_max_distance(&Waypoint::Red, &program);
     }
 }

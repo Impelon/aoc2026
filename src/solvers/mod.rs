@@ -5,8 +5,8 @@ pub mod day2;
 pub mod day3;
 
 pub trait PuzzleProcessor {
-    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>);
-    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>);
+    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128;
+    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> u128;
 }
 
 pub struct SolverRepo {
