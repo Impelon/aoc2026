@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 pub struct Solver {}
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Append(char),
     Multiply(u128),
@@ -17,12 +17,18 @@ pub enum Command {
 
 #[derive(Debug)]
 pub struct Microwave {
+    max_digits: u32,
     state: RefCell<String>,
 }
 
 impl Microwave {
     pub fn new() -> Self {
+        return Self::new_with_limit(0);
+    }
+
+    pub fn new_with_limit(max_digits: u32) -> Self {
         return Self {
+            max_digits,
             state: RefCell::new("".to_string()),
         };
     }
@@ -38,16 +44,30 @@ impl Microwave {
         self.state.borrow_mut().truncate(0);
     }
 
+    pub fn load_state(&self, state: &u128) {
+        if *state == 0 {
+            self.reset()
+        } else {
+            _ = self.state.replace(state.to_string())
+        }
+    }
+
     pub fn apply(&self, command: &Command) -> Result<(), std::num::ParseIntError> {
         match command {
-            Command::Append(n) => self.state.borrow_mut().push(*n),
+            Command::Append(n) => {
+                if self.max_digits == 0 || self.state.borrow().len() < self.max_digits as usize {
+                    self.state.borrow_mut().push(*n);
+                }
+            }
             Command::Multiply(x) => {
                 let tmp = self.state()? * x;
-                _ = self.state.replace(tmp.to_string());
+                if self.max_digits == 0 || tmp < 10u128.pow(self.max_digits) {
+                    self.load_state(&tmp);
+                }
             }
             Command::Divide(x) => {
                 let tmp = self.state()? / x;
-                _ = self.state.replace(tmp.to_string());
+                self.load_state(&tmp);
             }
             Command::Replace(a, b) => {
                 if self.state.borrow().len() == 0 {
@@ -59,7 +79,9 @@ impl Microwave {
             }
             Command::ConvertOctal() => {
                 let tmp = format!("{:o}", self.state()?);
-                _ = self.state.replace(tmp);
+                if self.max_digits == 0 || tmp.len() <= self.max_digits as usize {
+                    _ = self.state.replace(tmp);
+                }
             }
             Command::DeleteRight() => _ = self.state.borrow_mut().pop(),
         }
@@ -138,6 +160,38 @@ impl PuzzleProcessor for Solver {
     }
 
     fn process_part2(&self, mut lines: Box<dyn Iterator<Item = String>>) -> u128 {
-        return 0;
+        let buttons = self
+            .parse_commands(&lines.next().expect("should have (at least) one line"))
+            .expect("should parse microwave buttons");
+        let microwave = Microwave::new_with_limit(4);
+
+        let mut reachable = HashSet::new();
+
+        // trivial initial solution
+        reachable.insert(0);
+
+        // apply all operations as a closure
+        loop {
+            let before = reachable.len();
+
+            for button in &buttons {
+                let mut applied = HashSet::new();
+                for number in &reachable {
+                    microwave.load_state(number);
+                    microwave.apply(button).expect("button must apply cleanly");
+                    _ = applied.insert(microwave.state().expect("state must be valid"));
+                    // println!("{} {:?} {:?}", number, button, microwave.state());
+                }
+                reachable.extend(&applied);
+                // println!("{:?} {:?} {}", button, applied.len(), reachable.len());
+            }
+
+            let after = reachable.len();
+            if before == after {
+                break;
+            }
+        }
+
+        return reachable.iter().sum();
     }
 }
