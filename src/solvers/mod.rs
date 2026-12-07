@@ -5,6 +5,7 @@ pub mod day2;
 pub mod day3;
 pub mod day4;
 pub mod day5;
+pub mod day6;
 
 pub trait PuzzleProcessor {
     fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128;
@@ -26,6 +27,7 @@ impl SolverRepo {
         repo.registry.insert(3, Box::new(day3::Solver {}));
         repo.registry.insert(4, Box::new(day4::Solver {}));
         repo.registry.insert(5, Box::new(day5::Solver {}));
+        repo.registry.insert(6, Box::new(day6::Solver {}));
 
         return repo;
     }
