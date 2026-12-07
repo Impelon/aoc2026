@@ -1,6 +1,6 @@
 use crate::solvers::PuzzleProcessor;
-use std::collections::HashMap;
-use std::ops::{Add, Div};
+use std::collections::{HashMap, HashSet};
+use std::ops::{Add, Div, Mul, Sub};
 use std::str::FromStr;
 
 pub struct Solver {}
@@ -48,6 +48,50 @@ impl Add for &Point {
     }
 }
 
+impl Sub for Point {
+    type Output = Point;
+
+    fn sub(self, other: Self) -> Self::Output {
+        Self {
+            x: self.x - other.x,
+            y: self.y - other.y,
+        }
+    }
+}
+
+impl Sub<&Point> for Point {
+    type Output = Point;
+
+    fn sub(self, other: &Self) -> Self::Output {
+        Self {
+            x: self.x - other.x,
+            y: self.y - other.y,
+        }
+    }
+}
+
+impl Sub for &Point {
+    type Output = Point;
+
+    fn sub(self, other: Self) -> Self::Output {
+        Point {
+            x: self.x - other.x,
+            y: self.y - other.y,
+        }
+    }
+}
+
+impl Mul<i128> for &Point {
+    type Output = Point;
+
+    fn mul(self, rhs: i128) -> Self::Output {
+        Point {
+            x: self.x * rhs,
+            y: self.y * rhs,
+        }
+    }
+}
+
 impl Div<i128> for Point {
     type Output = Point;
 
@@ -61,8 +105,8 @@ impl Div<i128> for Point {
 
 type InstructionSystem = (
     HashMap<String, Point>,
-    HashMap<String, (Point, String)>,
-    HashMap<String, (String, String)>,
+    Vec<(String, Point, String)>,
+    Vec<(String, String, String)>,
 );
 
 impl Solver {
@@ -71,8 +115,8 @@ impl Solver {
         lines: Box<dyn Iterator<Item = String>>,
     ) -> InstructionSystem {
         let mut known = HashMap::new();
-        let mut one_dep = HashMap::new();
-        let mut two_dep = HashMap::new();
+        let mut one_dep = Vec::new();
+        let mut two_dep = Vec::new();
 
         for line in lines {
             let tokens = line.split_whitespace().collect::<Vec<_>>();
@@ -84,16 +128,14 @@ impl Solver {
                     )
                 }
                 [loc, "is", coord, "from", dep] => {
-                    _ = one_dep.insert(
+                    one_dep.push((
                         loc.to_string(),
-                        (
-                            Point::from_str(coord).expect("should parse relative coordinate"),
-                            dep.to_string(),
-                        ),
-                    )
+                        Point::from_str(coord).expect("should parse relative coordinate"),
+                        dep.to_string(),
+                    ));
                 }
                 [loc, "is", "between", dep1, "and", dep2] => {
-                    _ = two_dep.insert(loc.to_string(), (dep1.to_string(), dep2.to_string()))
+                    two_dep.push((loc.to_string(), dep1.to_string(), dep2.to_string()))
                 }
                 _ => panic!("unknown instruction"),
             }
@@ -105,40 +147,95 @@ impl Solver {
     pub fn solve_bottom_up(&self, system: &mut InstructionSystem) {
         let &mut (ref mut known, ref mut one_dep, ref mut two_dep) = system;
         loop {
-            // println!("{} {} {}", known.len(), one_dep.len(), two_dep.len());
+            println!("{} {} {}", known.len(), one_dep.len(), two_dep.len());
             let before = known.len();
             // one dependency;
-            let mut solvable = vec![];
-            for (name, (p, dep)) in one_dep.iter() {
-                if known.contains_key(dep) {
-                    solvable.push(name.clone());
+            one_dep.retain(|(name, p, dep)| {
+                match (known.get(name), known.get(dep)) {
+                    (Some(target), None) => _ = known.insert(dep.to_string(), p - target),
+                    (None, Some(origin)) => _ = known.insert(name.to_string(), origin + &p),
+                    (Some(_), Some(_)) => (),
+                    _ => return true,
                 }
-            }
-            for name in solvable {
-                let (p, dep) = one_dep.remove(&name).unwrap();
-                let org = known.get(&dep).unwrap();
-                known.insert(name, org + &p);
-            }
+                return false;
+            });
 
             // two dependencies;
-            let mut solvable = vec![];
-            for (name, (dep1, dep2)) in two_dep.iter() {
-                if known.contains_key(dep1) && known.contains_key(dep2) {
-                    solvable.push(name.clone());
+            two_dep.retain(|(name, dep1, dep2)| {
+                match (known.get(dep1), known.get(name), known.get(dep2)) {
+                    (None, Some(p_c), Some(p_2)) => {
+                        _ = known.insert(dep1.to_string(), (p_c * 2) - p_2)
+                    }
+                    (Some(p_1), Some(p_c), None) => {
+                        _ = known.insert(dep2.to_string(), (p_c * 2) - p_1)
+                    }
+                    (Some(p_1), None, Some(p_2)) => {
+                        _ = known.insert(name.to_string(), (p_1 + p_2) / 2)
+                    }
+                    (Some(_), Some(_), Some(_)) => (),
+                    _ => return true,
                 }
-            }
-            for name in solvable {
-                let (dep1, dep2) = two_dep.remove(&name).unwrap();
-                let p1 = known.get(&dep1).unwrap();
-                let p2 = known.get(&dep2).unwrap();
-                known.insert(name, (p1 + p2) / 2);
-            }
+                return false;
+            });
 
             let after = known.len();
             if before == after {
                 break;
             }
         }
+    }
+
+    pub fn solve_top_down_for(
+        &self,
+        system: &InstructionSystem,
+        value: &str,
+        deps: &mut HashSet<String>,
+    ) {
+        let (known, one_dep, two_dep) = system;
+
+        if !deps.insert(value.to_string()) {
+            return;
+        }
+
+        if known.contains_key(value) {
+            return;
+        }
+        let mut direct_deps = vec![];
+        for (name, _, dep) in one_dep.iter() {
+            if value == name {
+                self.solve_top_down_for(system, dep, deps);
+                direct_deps.push(dep);
+            } else if value == dep {
+                self.solve_top_down_for(system, name, deps);
+                direct_deps.push(name);
+            }
+        }
+        for (name, dep1, dep2) in two_dep.iter() {
+            if value == name {
+                self.solve_top_down_for(system, dep1, deps);
+                self.solve_top_down_for(system, dep2, deps);
+                direct_deps.push(dep1);
+                direct_deps.push(dep2);
+            } else if value == dep1 {
+                self.solve_top_down_for(system, name, deps);
+                self.solve_top_down_for(system, dep2, deps);
+                direct_deps.push(name);
+                direct_deps.push(dep2);
+            } else if value == dep2 {
+                self.solve_top_down_for(system, dep1, deps);
+                self.solve_top_down_for(system, name, deps);
+                direct_deps.push(dep1);
+                direct_deps.push(name);
+            }
+        }
+        println!(
+            "{:?}: {:?}",
+            value,
+            direct_deps
+                .iter()
+                .map(|x| (x, known.contains_key(*x)))
+                .collect::<Vec<_>>()
+        );
     }
 }
 
@@ -153,6 +250,12 @@ impl PuzzleProcessor for Solver {
     }
 
     fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
-        return 0;
+        let mut system = self.parse_points_and_deps(lines);
+        self.solve_bottom_up(&mut system);
+        self.solve_top_down_for(&mut system, "X", &mut HashSet::new());
+        let (known, _, _) = system;
+        let p = known.get("X").expect("X must be solvable");
+        println!("{:?}", p);
+        return (p.x + p.y) as u128;
     }
 }
