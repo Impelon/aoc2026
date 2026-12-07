@@ -147,7 +147,7 @@ impl Solver {
     pub fn solve_bottom_up(&self, system: &mut InstructionSystem) {
         let &mut (ref mut known, ref mut one_dep, ref mut two_dep) = system;
         loop {
-            println!("{} {} {}", known.len(), one_dep.len(), two_dep.len());
+            // println!("{} {} {}", known.len(), one_dep.len(), two_dep.len());
             let before = known.len();
             // one dependency;
             one_dep.retain(|(name, p, dep)| {
@@ -240,22 +240,21 @@ impl Solver {
 }
 
 impl PuzzleProcessor for Solver {
-    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         let mut system = self.parse_points_and_deps(lines);
         self.solve_bottom_up(&mut system);
         let (known, _, _) = system;
         let p = known.get("SHOVEL").expect("SHOVEL must be solvable");
-        println!("{:?}", p);
-        return (p.x + p.y) as u128;
+        return vec![p.x as u128, p.y as u128];
     }
 
-    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         let mut system = self.parse_points_and_deps(lines);
         self.solve_bottom_up(&mut system);
         self.solve_top_down_for(&mut system, "X", &mut HashSet::new());
         let (known, _, _) = system;
         let p = known.get("X").expect("X must be solvable");
         println!("{:?}", p);
-        return (p.x + p.y) as u128;
+        return vec![p.x as u128, p.y as u128];
     }
 }

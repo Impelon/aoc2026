@@ -24,7 +24,7 @@ impl Solver {
 }
 
 impl PuzzleProcessor for Solver {
-    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         let (map, _) = self.parse_map(lines);
         let mut squares = 0;
 
@@ -48,10 +48,10 @@ impl PuzzleProcessor for Solver {
             }
         }
 
-        return squares;
+        return vec![squares];
     }
 
-    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         let (map, width) = self.parse_map(lines);
         let height = map.len();
         let mut squares = 0;
@@ -124,6 +124,6 @@ impl PuzzleProcessor for Solver {
             }
         }
 
-        return squares;
+        return vec![squares];
     }
 }

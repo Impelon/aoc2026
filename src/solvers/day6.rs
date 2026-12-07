@@ -21,7 +21,7 @@ impl Solver {
 }
 
 impl PuzzleProcessor for Solver {
-    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         //         let edges = self.parse_edges(lines);
         //         let graph: DirectedCsrGraph<usize> = GraphBuilder::new()
         //             .edges(edges.clone().into_iter().chain(edges.into_iter().rev()))
@@ -42,10 +42,10 @@ impl PuzzleProcessor for Solver {
         //             graph.in_degree(1),
         //         );
         //         return idx as u128;
-        return 0;
+        return vec![];
     }
 
-    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
-        return 0;
+    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
+        return vec![];
     }
 }

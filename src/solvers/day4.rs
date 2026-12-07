@@ -57,16 +57,16 @@ impl Solver {
 }
 
 impl PuzzleProcessor for Solver {
-    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part1(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         let mut sum = 0;
         for line in lines {
             sum += self.shortest_periodic_match_len(&line);
         }
 
-        return sum;
+        return vec![sum];
     }
 
-    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> u128 {
-        return 0;
+    fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
+        return vec![];
     }
 }

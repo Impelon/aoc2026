@@ -127,7 +127,7 @@ impl Solver {
 }
 
 impl PuzzleProcessor for Solver {
-    fn process_part1(&self, mut lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part1(&self, mut lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         let buttons = self
             .parse_commands(&lines.next().expect("should have (at least) one line"))
             .expect("should parse microwave buttons");
@@ -156,10 +156,10 @@ impl PuzzleProcessor for Solver {
         // zero state is also reachable but adds nothing to the sum.
         // println!("{:?}", reachable);
 
-        return reachable.iter().sum();
+        return vec![reachable.iter().sum()];
     }
 
-    fn process_part2(&self, mut lines: Box<dyn Iterator<Item = String>>) -> u128 {
+    fn process_part2(&self, mut lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
         let buttons = self
             .parse_commands(&lines.next().expect("should have (at least) one line"))
             .expect("should parse microwave buttons");
@@ -192,6 +192,6 @@ impl PuzzleProcessor for Solver {
             }
         }
 
-        return reachable.iter().sum();
+        return vec![reachable.iter().sum()];
     }
 }
