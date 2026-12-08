@@ -17,19 +17,22 @@ impl GeneratorConfig {
     // }
 
     pub fn generate_password(&self) -> String {
-        let mut generated = self.seed.clone();
+        let mut generated: Vec<u8> = self.seed.clone().into_bytes();
         let mut step = 0;
         while generated.len() < self.start_idx + self.length {
-            for i in 0..step + 1 {
-                generated.push(generated.chars().nth(2 * step - i).unwrap());
-            }
+            let mut new = generated[step..2 * step + 1].to_vec();
+            new.reverse();
+            generated.append(&mut new);
             step += 1;
         }
-        return generated
-            .chars()
-            .skip(self.start_idx)
-            .take(self.length)
-            .collect::<String>();
+        return String::from_utf8(
+            generated
+                .into_iter()
+                .skip(self.start_idx)
+                .take(self.length)
+                .collect::<Vec<u8>>(),
+        )
+        .unwrap();
     }
 }
 
@@ -84,6 +87,14 @@ impl PuzzleProcessor for Solver {
     }
 
     fn process_part2(&self, lines: Box<dyn Iterator<Item = String>>) -> Vec<u128> {
-        return vec![];
+        let mut generator = self.parse_generator_config(lines);
+        generator.start_idx += 1000000000; // 100000000000000
+        let password = generator.generate_password();
+        println!("{}", password);
+        return password
+            .as_bytes()
+            .into_iter()
+            .map(|b| *b as u128)
+            .collect();
     }
 }
