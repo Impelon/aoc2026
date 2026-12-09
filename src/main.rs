@@ -3,7 +3,7 @@ mod utils;
 
 fn main() {
     let repo = solvers::SolverRepo::new();
-    let day = 8;
+    let day = 9;
 
     let solver = repo.solver_for(&day);
     println!(
