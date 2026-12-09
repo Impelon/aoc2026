@@ -6,12 +6,33 @@ use std::ops::Neg;
 
 pub struct Solver {}
 
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+type Point = (usize, usize);
+
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
 pub enum Direction {
     North,
     South,
     East,
     West,
+}
+
+impl Direction {
+    fn apply(&self, p: &mut Point) {
+        match self {
+            Self::North => {
+                p.1 -= 1;
+            }
+            Self::South => {
+                p.1 += 1;
+            }
+            Self::East => {
+                p.0 += 1;
+            }
+            Self::West => {
+                p.0 -= 1;
+            }
+        }
+    }
 }
 
 impl Neg for Direction {
@@ -24,6 +45,14 @@ impl Neg for Direction {
             Self::South => Self::North,
             Self::West => Self::East,
         };
+    }
+}
+
+impl Neg for &Direction {
+    type Output = Direction;
+
+    fn neg(self) -> Self::Output {
+        return -(*self);
     }
 }
 
@@ -65,9 +94,9 @@ impl Tile {
         };
     }
 
-    pub fn duration_to_print(&self, pos_x: usize, pos_y: usize) -> u128 {
+    pub fn duration_to_print(&self, p: &Point) -> u128 {
         let base = self.base_print_cost();
-        let factor = 1 + pos_y as u128 + 1000 * pos_x as u128;
+        let factor = 1 + p.1 as u128 + 1000 * p.0 as u128;
         return base * factor;
     }
 
@@ -168,70 +197,149 @@ impl PCBoard {
         let mut sum = 0;
         for (y, row) in self.tiles.iter().enumerate() {
             for (x, tile) in row.iter().enumerate() {
-                sum += tile.duration_to_print(x, y);
+                sum += tile.duration_to_print(&(x, y));
             }
         }
         return sum;
     }
 
-    pub fn fill_in_corners(&mut self) {
+    pub fn fill_in_corners(&mut self) -> bool {
         let possible = [
             (0, 0, Tile::SouthEastCurve),
             (self.max_x(), 0, Tile::SouthWestCurve),
             (0, self.max_y(), Tile::NorthEastCurve),
             (self.max_x(), self.max_y(), Tile::NorthWestCurve),
         ];
+        let mut modified = false;
         for (x, y, candidate) in possible {
             if self.tiles[y][x].is_empty() {
                 self.tiles[y][x] = candidate;
+                modified = true;
             }
         }
+        return modified;
     }
 
-    pub fn fill_in_sides(&mut self) {
-        // top
-        for x in 1..self.max_x() {
-            if self.tiles[0][x].is_empty() {
-                // TODO: rework this; Should instead work with a list of candidate directions that are reduced through probes.
-                // Then insert correct tile with Tile::new_for_connections()
-                if self.tiles[0][x - 1].must_connect_to(&Direction::East) {
-                    if self.tiles[1][x].must_connect_to(&Direction::North) {
-                        self.tiles[0][x] = Tile::SouthWestCurve;
-                    } else if self.tiles[1][x].blocks(&Direction::North) {
-                        self.tiles[0][x] = Tile::Horizontal;
-                    }
-                } else if self.tiles[0][x - 1].blocks(&Direction::East) {
-                    self.tiles[0][x] = Tile::SouthEastCurve;
-                }
-                if self.tiles[0][x + 1].must_connect_to(&Direction::West) {
-                    if self.tiles[1][x].must_connect_to(&Direction::North) {
-                        self.tiles[0][x] = Tile::NorthWestCurve;
-                    } else if self.tiles[1][x].blocks(&Direction::North) {
-                        self.tiles[0][x] = Tile::Horizontal;
-                    }
+    pub fn fill_in_sides(&mut self) -> bool {
+        let mut modified = false;
+        let sides = [
+            // top
+            (1..self.max_x(), 0..1, &Direction::North),
+            // bottom
+            (
+                1..self.max_x(),
+                self.max_y()..self.height(),
+                &Direction::South,
+            ),
+            // left
+            (0..1, 1..self.max_y(), &Direction::West),
+            // right
+            (
+                self.max_x()..self.width(),
+                1..self.max_y(),
+                &Direction::East,
+            ),
+        ];
+
+        for (x_range, y_range, excluded_direction) in sides {
+            for x in x_range {
+                for y in y_range.clone() {
+                    modified |=
+                        self.fill_in_position_if_determined((x, y), Some(excluded_direction));
                 }
             }
         }
-        // bottom
-        for x in 1..self.max_x() {
-            if self.tiles[self.max_y()][x].is_empty() {}
-        }
-        // left
-        for y in 1..self.max_y() {
-            if self.tiles[y][0].is_empty() {}
-        }
-        // right
-        for y in 1..self.max_y() {
-            if self.tiles[y][self.max_x()].is_empty() {}
-        }
+        return modified;
     }
 
-    pub fn fill_in_determined_positions(&mut self) {}
+    pub fn fill_in_determined_positions(&mut self) -> bool {
+        let mut modified = false;
+        for x in 1..self.max_x() {
+            for y in 1..self.max_y() {
+                modified |= self.fill_in_position_if_determined((x, y), None);
+            }
+        }
+        return modified;
+    }
+
+    /// Since this function is told when it is at an edge, it does not need to handle this case itsself.
+    pub fn fill_in_position_if_determined(
+        &mut self,
+        pos: Point,
+        ignore: Option<&Direction>,
+    ) -> bool {
+        let (x, y) = pos;
+        if !self.tiles[y][x].is_empty() {
+            return false;
+        }
+
+        let mut candidates = vec![
+            Direction::North,
+            Direction::South,
+            Direction::East,
+            Direction::West,
+        ];
+        if let Some(excluded_direction) = ignore {
+            candidates.retain(|d| d != excluded_direction);
+        }
+
+        let mut blocked = vec![];
+        let mut must_connect = vec![];
+        for dir in &candidates {
+            let mut pos = (x, y);
+            dir.apply(&mut pos);
+            if self.tiles[pos.1][pos.0].blocks(&-dir) {
+                blocked.push(*dir);
+            } else if self.tiles[pos.1][pos.0].must_connect_to(&-dir) {
+                must_connect.push(*dir);
+            }
+        }
+        for dir in blocked {
+            candidates.retain(|d| *d != dir);
+        }
+
+        match candidates.len() {
+            2 => {
+                self.tiles[y][x] = Tile::new_for_connections(&candidates[0], &candidates[1]);
+                return true;
+            }
+            0 | 1 => {
+                panic!(
+                    "only one possible connection at ({x}, {y}), something is wrong in the implementation (or input)"
+                );
+            }
+            _ => (),
+        }
+
+        match must_connect.len() {
+            2 => {
+                self.tiles[y][x] = Tile::new_for_connections(&must_connect[0], &must_connect[1]);
+                return true;
+            }
+            3 | 4 => {
+                panic!(
+                    "would need to connect more than 2 tiles at ({x}, {y}), something is wrong in the implementation (or input)"
+                );
+            }
+            _ => (),
+        }
+
+        return false;
+    }
 
     pub fn solve_all_determined(&mut self) {
         self.fill_in_corners();
-        self.fill_in_sides();
-        self.fill_in_determined_positions();
+        let mut i = 1;
+        loop {
+            let mut modified = false;
+            modified |= self.fill_in_sides();
+            modified |= self.fill_in_determined_positions();
+            println!("{}", i);
+            i += 1;
+            if !modified {
+                break;
+            }
+        }
     }
 }
 
